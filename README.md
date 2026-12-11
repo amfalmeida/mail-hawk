@@ -517,37 +517,38 @@ Stores processed invoice data from email attachments.
 | B | To Email | Recipient email address |
 | C | From Email | Sender email address |
 | D | Entity | Entity name (from config) |
-| E | Invoice ID | Invoice number from QR code |
-| F | Issuer NIF | Issuer tax identification number |
-| G | Customer NIF | Customer tax identification number |
-| H | Invoice Date | Date from QR code (YYYY-MM-DD) |
-| I | Invoice Total | Total amount |
-| J | Country | Customer country code |
-| K | Invoice Type | Type code from QR code |
-| L | Total Non Taxable | Non-taxable amount |
-| M | Stamp Duty | Stamp duty amount |
-| N | Total Taxes | Sum of all taxes |
-| O | Withholding Tax | Withholding tax amount |
-| P | ATCUD | Unique document identifier |
-| Q | Tax Country Region | Tax region code |
-| R | Basics Exempt Taxes | Exempt tax base |
-| S | Basics Reduced Rate | Reduced rate base |
-| T | Total Taxes Reduced | Reduced rate tax amount |
-| U | Basics Intermediate Rate | Intermediate rate base |
-| V | Total Taxes Intermediate | Intermediate rate tax amount |
-| W | Basics Standard Rate | Standard rate base |
-| X | Total Taxes Standard | Standard rate tax amount |
-| Y | Hash | Document hash |
-| Z | Certificate Number | Certificate number |
-| AA | Other Information | Additional info |
-| AB | Month | Month extracted from date |
-| AC | Year | Year extracted from date |
-| AD | Raw QR | Raw QR code content |
-| AE | Filename | PDF attachment filename |
-| AF | ID | Internal invoice ID |
-| AG | Date | Processing date |
-| AH | Subject | Email subject |
-| AI | Processed At | Processing timestamp |
+| E | Local | Local from the config tab (column F), e.g. "Porto". Left blank when the config has no local |
+| F | Invoice ID | Invoice number from QR code |
+| G | Issuer NIF | Issuer tax identification number |
+| H | Customer NIF | Customer tax identification number |
+| I | Invoice Date | Date from QR code (YYYY-MM-DD) |
+| J | Invoice Total | Total amount |
+| K | Country | Customer country code |
+| L | Invoice Type | Type code from QR code |
+| M | Total Non Taxable | Non-taxable amount |
+| N | Stamp Duty | Stamp duty amount |
+| O | Total Taxes | Sum of all taxes |
+| P | Withholding Tax | Withholding tax amount |
+| Q | ATCUD | Unique document identifier |
+| R | Tax Country Region | Tax region code |
+| S | Basics Exempt Taxes | Exempt tax base |
+| T | Basics Reduced Rate | Reduced rate base |
+| U | Total Taxes Reduced | Reduced rate tax amount |
+| V | Basics Intermediate Rate | Intermediate rate base |
+| W | Total Taxes Intermediate | Intermediate rate tax amount |
+| X | Basics Standard Rate | Standard rate base |
+| Y | Total Taxes Standard | Standard rate tax amount |
+| Z | Hash | Document hash |
+| AA | Certificate Number | Certificate number |
+| AB | Other Information | Additional info |
+| AC | Month | Month extracted from date |
+| AD | Year | Year extracted from date |
+| AE | Raw QR | Raw QR code content |
+| AF | Filename | PDF attachment filename |
+| AG | ID | Internal invoice ID |
+| AH | Date | Processing date |
+| AI | Subject | Email subject |
+| AJ | Processed At | Processing timestamp |
 
 #### 2. Config Sheet (default: "config")
 
@@ -560,6 +561,7 @@ Maps email addresses/NIFs to entity information for invoice categorization.
 | C | Recipient Email | Destination (TO) address of the entity's invoices. Tells apart rows that share a NIF. Optional |
 | D | Name | Entity display name |
 | E | NIF | Tax identification number |
+| F | Local | Local the entity's invoices are booked under; written to column E of the invoices sheet. Optional |
 
 #### 3. Recurrent Sheet (default: "recurrent")
 
@@ -568,7 +570,7 @@ Defines recurring bills that are automatically processed on their payment day.
 | Column | Field | Description |
 |--------|-------|-------------|
 | A | Type | Invoice type |
-| B | Local | Local identifier |
+| B | (unused) | Not read by the app; the local is taken from column K |
 | C | Entity Email | Email address for the entity |
 | D | Entity Name | Display name |
 | E | NIF | Entity tax identification number |
@@ -577,7 +579,8 @@ Defines recurring bills that are automatically processed on their payment day.
 | H | Tax | Tax amount (ignored in processing) |
 | I | Payment Day | Day of month to create invoice (1-31) |
 | J | Until | End date (optional, empty = forever) |
-| K | Comments | Additional notes |
+| K | Local | Local the invoice is booked under (column E of the invoices sheet). Optional, can be blank |
+| L | Comments | Additional notes |
 
 **Processing behavior:**
 - On the configured payment day, an invoice is automatically created

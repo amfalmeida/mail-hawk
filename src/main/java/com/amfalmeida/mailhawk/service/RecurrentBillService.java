@@ -129,7 +129,8 @@ public class RecurrentBillService {
                 bill.entityEmail(),
                 "",
                 bill.entityName(),
-                bill.nif()
+                bill.nif(),
+                bill.local()
         );
 
         return Invoice.builder()

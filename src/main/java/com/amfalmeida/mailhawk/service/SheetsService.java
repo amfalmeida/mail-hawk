@@ -168,7 +168,7 @@ public final class SheetsService {
             }
 
             final ValueRange result = sheetsService.spreadsheets().values()
-                .get(spreadsheetId, buildRange(sheetsConfig.recurrentSheet().replace("\"", ""), "A:K"))
+                .get(spreadsheetId, buildRange(sheetsConfig.recurrentSheet().replace("\"", ""), "A:L"))
                 .execute();
 
             final List<List<Object>> values = result.getValues();
@@ -182,7 +182,7 @@ public final class SheetsService {
                 if (row.size() >= 4 && row.get(3) != null && !row.get(3).toString().isEmpty()) {
                     bills.add(new RecurrentBill(
                         row.size() > 0 ? row.get(0).toString() : "",
-                        row.size() > 1 ? row.get(1).toString() : "",
+                        row.size() > 10 ? row.get(10).toString() : "",
                         row.size() > 2 ? row.get(2).toString() : "",
                         row.size() > 3 ? row.get(3).toString() : "",
                         row.size() > 4 ? row.get(4).toString() : "",
@@ -191,7 +191,7 @@ public final class SheetsService {
                         parseDecimal(row.size() > 7 ? row.get(7) : null),
                         parseInteger(row.size() > 8 ? row.get(8) : null),
                         row.size() > 9 ? row.get(9).toString() : "",
-                        row.size() > 10 ? row.get(10).toString() : ""
+                        row.size() > 11 ? row.get(11).toString() : ""
                     ));
                 }
             }
@@ -244,7 +244,7 @@ public final class SheetsService {
             }
 
             final ValueRange result = sheetsService.spreadsheets().values()
-                .get(spreadsheetId, buildRange(sheetsConfig.configSheet().replace("\"", ""), "A:E"))
+                .get(spreadsheetId, buildRange(sheetsConfig.configSheet().replace("\"", ""), "A:F"))
                 .execute();
 
             final List<List<Object>> values = result.getValues();
@@ -261,7 +261,8 @@ public final class SheetsService {
                         row.get(1).toString(),
                         row.get(2).toString(),
                         row.get(3).toString(),
-                        row.get(4).toString()
+                        row.get(4).toString(),
+                        row.size() > 5 ? row.get(5).toString() : ""
                     ));
                 }
             }
@@ -307,7 +308,7 @@ public final class SheetsService {
             }
 
             final ValueRange result = sheetsService.spreadsheets().values()
-                .get(spreadsheetId, buildRange(sheetsConfig.sheetName(), "AD:AD"))
+                .get(spreadsheetId, buildRange(sheetsConfig.sheetName(), "AE:AE"))
                 .execute();
 
             final List<List<Object>> values = result.getValues();
@@ -345,6 +346,7 @@ public final class SheetsService {
         values.add(invoice.getToAddress() != null ? invoice.getToAddress() : "");
         values.add(invoice.getFromAddress() != null ? invoice.getFromAddress() : "");
         values.add(type.name() != null ? type.name() : "");
+        values.add(type.local() != null ? type.local() : "");
 
         if (invoiceContent != null) {
             values.add(invoiceContent.getInvoiceId() != null ? invoiceContent.getInvoiceId() : "");

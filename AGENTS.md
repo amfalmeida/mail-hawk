@@ -162,7 +162,7 @@ SHEETS_RECURRENT_SHEET=recurrent
 APP_RECURRENT_CHECK_INTERVAL=360
 ```
 
-**Sheet columns:** Type, Local, Entity Email, Entity Name, NIF, Customer NIF, Value, Tax (ignored), Payment day, Until (optional), Comments
+**Sheet columns:** A Type, B (unused), C Entity Email, D Entity Name, E NIF, F Customer NIF, G Value, H Tax (ignored), I Payment day, J Until (optional), K Local (optional; the invoices sheet local), L Comments
 
 **Processing:**
 1. Scheduled job runs at configurable interval (default: 360 seconds)
@@ -183,7 +183,7 @@ There is no database. Deduplication and lookups use Caffeine caches, and Google 
 | Last email check time | `EmailService` | `app.last-checked-cache-hours` (24) |
 | Invoice-type configs by NIF / email | `SheetsService` | `app.config-cache-hours` (1) |
 
-Caches are empty after a restart. The Sheets duplicate check (raw QR in column AD) then prevents duplicate rows,
+Caches are empty after a restart. The Sheets duplicate check (raw QR in column AE) then prevents duplicate rows,
 and the Actual Budget `imported_id` prevents duplicate transactions.
 
 ### Actual Budget Integration

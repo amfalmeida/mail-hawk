@@ -9,5 +9,24 @@ package com.amfalmeida.mailhawk.email.model;
  *                       a NIF. Empty when the config doesn't set one.
  * @param name           entity name
  * @param nif            entity NIF
+ * @param local          the local the invoices are booked under in the invoices sheet; empty when not set
  */
-public record InvoiceType(String type, String fromEmail, String recipientEmail, String name, String nif) { }
+public record InvoiceType(
+    String type,
+    String fromEmail,
+    String recipientEmail,
+    String name,
+    String nif,
+    String local
+) {
+
+    /** A config without a local. */
+    public InvoiceType(
+            final String type,
+            final String fromEmail,
+            final String recipientEmail,
+            final String name,
+            final String nif) {
+        this(type, fromEmail, recipientEmail, name, nif, "");
+    }
+}
