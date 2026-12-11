@@ -60,7 +60,7 @@ class InvoiceProcessorTest {
                 pdfFile.getName(),
                 pdfFile.getAbsolutePath(),
                 qrContent,
-                new InvoiceType("invoice", "sender@company.com", "Sender", qrContent.getIssuerTin())
+                new InvoiceType("invoice", "sender@company.com", "", "Sender", qrContent.getIssuerTin())
             );
 
             assertEquals(qrContent, invoice.getInvoiceContent());
@@ -153,7 +153,7 @@ class InvoiceProcessorTest {
                 "invoice_test.pdf",
                 "/tmp/invoice_test.pdf",
                 content,
-                new InvoiceType("invoice", "vendor@company.pt", "Vendor Lda", "507957129")
+                new InvoiceType("invoice", "vendor@company.pt", "", "Vendor Lda", "507957129")
             );
 
             assertNotNull(invoice);
@@ -266,7 +266,7 @@ class InvoiceProcessorTest {
             file.getName(),
             file.getAbsolutePath(),
             qrContent,
-            new InvoiceType("invoice", qrContent.getIssuerTin() + "@example.com", "Sender", qrContent.getIssuerTin())
+            new InvoiceType("invoice", qrContent.getIssuerTin() + "@example.com", "", "Sender", qrContent.getIssuerTin())
         );
     }
 

@@ -261,7 +261,7 @@ curl -H "X-API-Key: $APP_API_KEY" -H "Content-Type: application/json" \
   }"
 ```
 
-The invoice type still comes from the issuer NIF in the `config` tab, falling back to `APP_DEFAULT_INVOICE_TYPE`.
+The invoice type still comes from the issuer NIF in the `config` tab, falling back to `APP_DEFAULT_INVOICE_TYPE`. If several `config` rows share the NIF, the one whose Recipient Email (column C) is the invoice's destination (TO) address is used. If none matches and none of the rows has a Recipient Email, the first row is used; otherwise the sender email lookup and then the default apply. The API has no destination address, so for a shared NIF it uses the first row only when none has a Recipient Email.
 `raw` is the duplicate-check key, the same as for email invoices.
 
 The response has `invoiceId`, `issuerTin`, `total`, `invoiceType`, `status` and `message`.
@@ -557,8 +557,9 @@ Maps email addresses/NIFs to entity information for invoice categorization.
 |--------|-------|-------------|
 | A | Type | Invoice type (e.g., "electricity", "water", "internet") |
 | B | From Email | Sender email address to match |
-| C | Name | Entity display name |
-| D | NIF | Tax identification number |
+| C | Recipient Email | Destination (TO) address of the entity's invoices. Tells apart rows that share a NIF. Optional |
+| D | Name | Entity display name |
+| E | NIF | Tax identification number |
 
 #### 3. Recurrent Sheet (default: "recurrent")
 

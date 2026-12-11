@@ -127,6 +127,7 @@ public class RecurrentBillService {
         InvoiceType invoiceType = new InvoiceType(
                 bill.type(),
                 bill.entityEmail(),
+                "",
                 bill.entityName(),
                 bill.nif()
         );

@@ -104,7 +104,8 @@ public final class InvoiceProcessor {
         final InvoiceType resolvedType = determineInvoiceType(invoice, invoiceContent);
         final InvoiceType invoiceType = entityName == null || entityName.isBlank()
             ? resolvedType
-            : new InvoiceType(resolvedType.type(), resolvedType.fromEmail(), entityName.trim(), resolvedType.nif());
+            : new InvoiceType(resolvedType.type(), resolvedType.fromEmail(), resolvedType.recipientEmail(),
+                entityName.trim(), resolvedType.nif());
         invoice.setInvoiceType(invoiceType);
 
         final var result = sheetsService.addInvoice(invoice);
@@ -125,7 +126,7 @@ public final class InvoiceProcessor {
         String issuerTin = invoiceContent.getIssuerTin();
 
         if (issuerTin != null && !issuerTin.isEmpty()) {
-            final var config = sheetsService.getConfigurationByNif(issuerTin);
+            final var config = sheetsService.getConfigurationByNif(issuerTin, invoice.getToAddress());
             if (config.isPresent()) {
                 return config.get();
             }
@@ -141,6 +142,7 @@ public final class InvoiceProcessor {
         return new InvoiceType(
             appConfig.defaultInvoiceType(),
             invoice.getFromAddress(),
+            "",
             invoice.getFromAddress(),
             issuerTin != null ? issuerTin : ""
         );

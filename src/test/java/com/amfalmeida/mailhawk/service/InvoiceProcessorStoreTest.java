@@ -18,6 +18,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -35,7 +36,7 @@ class InvoiceProcessorStoreTest {
     void setUp() {
         sheetsService = mock(SheetsService.class);
         actualBudgetService = mock(ActualBudgetService.class);
-        when(sheetsService.getConfigurationByNif(anyString())).thenReturn(Optional.empty());
+        when(sheetsService.getConfigurationByNif(anyString(), any())).thenReturn(Optional.empty());
         when(sheetsService.getConfigurationByEmail(anyString())).thenReturn(Optional.empty());
 
         final AppConfig appConfig = mock(AppConfig.class);
@@ -67,8 +68,8 @@ class InvoiceProcessorStoreTest {
     @Test
     @DisplayName("Uses the type configured for the issuer NIF")
     void resolvesTypeByNif() {
-        when(sheetsService.getConfigurationByNif("123456789"))
-            .thenReturn(Optional.of(new InvoiceType("water", "", "Water Co", "123456789")));
+        when(sheetsService.getConfigurationByNif(eq("123456789"), any()))
+            .thenReturn(Optional.of(new InvoiceType("water", "", "", "Water Co", "123456789")));
         when(sheetsService.addInvoice(any())).thenReturn(SheetsResult.appended("ok"));
 
         assertEquals("water", invoiceProcessor.storeInvoice(invoice()).invoiceType());
@@ -90,8 +91,8 @@ class InvoiceProcessorStoreTest {
     @Test
     @DisplayName("Entity name replaces the resolved type's name but keeps its type")
     void entityNameOverridesName() {
-        when(sheetsService.getConfigurationByNif("123456789"))
-            .thenReturn(Optional.of(new InvoiceType("water", "", "Water Co", "123456789")));
+        when(sheetsService.getConfigurationByNif(eq("123456789"), any()))
+            .thenReturn(Optional.of(new InvoiceType("water", "", "", "Water Co", "123456789")));
         when(sheetsService.addInvoice(any())).thenReturn(SheetsResult.appended("ok"));
         final Invoice invoice = invoice();
 

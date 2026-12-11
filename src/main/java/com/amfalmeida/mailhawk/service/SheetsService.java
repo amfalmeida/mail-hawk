@@ -26,8 +26,11 @@ import lombok.extern.slf4j.Slf4j;
 import java.io.ByteArrayInputStream;
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.ArrayList;
 import java.util.Base64;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.TimeUnit;
 import jakarta.inject.Inject;
@@ -43,7 +46,7 @@ public final class SheetsService {
     private final AppConfig appConfig;
 
     private Sheets sheetsService;
-    private Cache<String, InvoiceType> configCacheByNif;
+    private Cache<String, List<InvoiceType>> configCacheByNif;
     private Cache<String, InvoiceType> configCacheByEmail;
 
     public SheetsResult addInvoice(final Invoice invoice) {
@@ -82,9 +85,42 @@ public final class SheetsService {
         }
     }
 
-    public Optional<InvoiceType> getConfigurationByNif(final String nif) {
+    /**
+     * Finds the config for an issuer NIF. Several configs can share a NIF; then the one whose recipient email is the
+     * invoice's destination (TO) address is used. Empty when no config has the NIF, or when several share it and none
+     * fits.
+     */
+    public Optional<InvoiceType> getConfigurationByNif(final String nif, final String recipientEmail) {
         ensureConfigurationsLoaded();
-        return Optional.ofNullable(configCacheByNif.getIfPresent(nif.trim()));
+        final List<InvoiceType> candidates = configCacheByNif.getIfPresent(nif.trim());
+        if (candidates == null) {
+            return Optional.empty();
+        }
+        final Optional<InvoiceType> config = pickConfig(candidates, recipientEmail);
+        if (config.isEmpty() && candidates.size() > 1) {
+            log.warn("NIF {} is in {} configs and none matches the recipient email {}", nif.trim(), candidates.size(),
+                recipientEmail);
+        }
+        return config;
+    }
+
+    /**
+     * A single config for the NIF is used as is. When several share the NIF, the one whose recipient email matches the
+     * invoice's destination is used. If none matches and none of them has a recipient email, the first one is used.
+     * Otherwise nothing is chosen.
+     */
+    static Optional<InvoiceType> pickConfig(final List<InvoiceType> candidates, final String recipientEmail) {
+        if (candidates.size() == 1) {
+            return Optional.of(candidates.getFirst());
+        }
+        final Optional<InvoiceType> byEmail = candidates.stream()
+            .filter(config -> sameEmail(config.recipientEmail(), recipientEmail))
+            .findFirst();
+        if (byEmail.isPresent() || candidates.isEmpty()) {
+            return byEmail;
+        }
+        final boolean anyHasEmail = candidates.stream().anyMatch(config -> !isBlank(config.recipientEmail()));
+        return anyHasEmail ? Optional.empty() : Optional.of(candidates.getFirst());
     }
 
     public Optional<InvoiceType> getConfigurationByEmail(final String email) {
@@ -102,12 +138,17 @@ public final class SheetsService {
         if (configs.isEmpty()) {
             return;
         }
-        configCacheByNif.invalidateAll();
-        configCacheByEmail.invalidateAll();
+        final Map<String, List<InvoiceType>> configsByNif = new HashMap<>();
         for (final InvoiceType config : configs) {
             if (!config.nif().isBlank()) {
-                configCacheByNif.put(config.nif().trim(), config);
+                configsByNif.computeIfAbsent(config.nif().trim(), nif -> new ArrayList<>()).add(config);
             }
+        }
+        configCacheByNif.invalidateAll();
+        configCacheByNif.putAll(configsByNif);
+
+        configCacheByEmail.invalidateAll();
+        for (final InvoiceType config : configs) {
             if (!config.fromEmail().isBlank()) {
                 configCacheByEmail.put(config.fromEmail().trim().toLowerCase(), config);
             }
@@ -214,12 +255,13 @@ public final class SheetsService {
             final List<InvoiceType> configs = new ArrayList<>();
             for (int i = 1; i < values.size(); i++) {
                 final List<Object> row = values.get(i);
-                if (row.size() >= 4) {
+                if (row.size() >= 5) {
                     configs.add(new InvoiceType(
-                        row.size() > 0 ? row.get(0).toString() : "",
-                        row.size() > 1 ? row.get(1).toString() : "",
-                        row.size() > 2 ? row.get(2).toString() : "",
-                        row.size() > 3 ? row.get(3).toString() : ""
+                        row.get(0).toString(),
+                        row.get(1).toString(),
+                        row.get(2).toString(),
+                        row.get(3).toString(),
+                        row.get(4).toString()
                     ));
                 }
             }
@@ -238,7 +280,16 @@ public final class SheetsService {
         }
     }
 
-    private Cache<String, InvoiceType> buildConfigCache() {
+    private static boolean sameEmail(final String configEmail, final String recipientEmail) {
+        return !isBlank(configEmail) && !isBlank(recipientEmail)
+            && configEmail.trim().equalsIgnoreCase(recipientEmail.trim());
+    }
+
+    private static boolean isBlank(final String value) {
+        return value == null || value.isBlank();
+    }
+
+    private <V> Cache<String, V> buildConfigCache() {
         return Caffeine.newBuilder()
             .expireAfterWrite(appConfig.configCacheHours(), TimeUnit.HOURS)
             .build();
@@ -285,6 +336,7 @@ public final class SheetsService {
             type = new InvoiceType(
                 appConfig.defaultInvoiceType(),
                 invoice.getFromAddress(),
+                "",
                 invoice.getFromAddress(),
                 "");
         }
