@@ -130,6 +130,7 @@ public class RecurrentBillService {
                 "",
                 bill.entityName(),
                 bill.nif(),
+                bill.customerNif(),
                 bill.local()
         );
 

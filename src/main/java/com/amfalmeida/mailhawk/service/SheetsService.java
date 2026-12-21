@@ -86,41 +86,49 @@ public final class SheetsService {
     }
 
     /**
-     * Finds the config for an issuer NIF. Several configs can share a NIF; then the one whose recipient email is the
-     * invoice's destination (TO) address is used. Empty when no config has the NIF, or when several share it and none
+     * Finds the config for an issuer NIF. Several configs can share a NIF; then one is picked by the invoice's
+     * destination (TO) address and customer NIF. Empty when no config has the NIF, or when several share it and none
      * fits.
      */
-    public Optional<InvoiceType> getConfigurationByNif(final String nif, final String recipientEmail) {
+    public Optional<InvoiceType> getConfigurationByNif(
+            final String nif,
+            final String recipientEmail,
+            final String customerNif) {
         ensureConfigurationsLoaded();
         final List<InvoiceType> candidates = configCacheByNif.getIfPresent(nif.trim());
         if (candidates == null) {
             return Optional.empty();
         }
-        final Optional<InvoiceType> config = pickConfig(candidates, recipientEmail);
+        final Optional<InvoiceType> config = pickConfig(candidates, recipientEmail, customerNif);
         if (config.isEmpty() && candidates.size() > 1) {
-            log.warn("NIF {} is in {} configs and none matches the recipient email {}", nif.trim(), candidates.size(),
-                recipientEmail);
+            log.warn("NIF {} is in {} configs and none matches the recipient email {} or customer NIF {}", nif.trim(),
+                candidates.size(), recipientEmail, customerNif);
         }
         return config;
     }
 
     /**
-     * A single config for the NIF is used as is. When several share the NIF, the one whose recipient email matches the
-     * invoice's destination is used. If none matches and none of them has a recipient email, the first one is used.
-     * Otherwise nothing is chosen.
+     * A single config for the NIF is used as is. When several share the NIF, a config is chosen when its recipient
+     * email matches the invoice's destination or its customer NIF matches the invoice's customer. If none matches and
+     * none of them has a recipient email or customer NIF, the first one is used. Otherwise nothing is chosen.
      */
-    static Optional<InvoiceType> pickConfig(final List<InvoiceType> candidates, final String recipientEmail) {
+    static Optional<InvoiceType> pickConfig(
+            final List<InvoiceType> candidates,
+            final String recipientEmail,
+            final String customerNif) {
         if (candidates.size() == 1) {
             return Optional.of(candidates.getFirst());
         }
-        final Optional<InvoiceType> byEmail = candidates.stream()
-            .filter(config -> sameEmail(config.recipientEmail(), recipientEmail))
+        final Optional<InvoiceType> match = candidates.stream()
+            .filter(config -> sameEmail(config.recipientEmail(), recipientEmail)
+                || sameNif(config.customerNif(), customerNif))
             .findFirst();
-        if (byEmail.isPresent() || candidates.isEmpty()) {
-            return byEmail;
+        if (match.isPresent() || candidates.isEmpty()) {
+            return match;
         }
-        final boolean anyHasEmail = candidates.stream().anyMatch(config -> !isBlank(config.recipientEmail()));
-        return anyHasEmail ? Optional.empty() : Optional.of(candidates.getFirst());
+        final boolean anyHasKey = candidates.stream()
+            .anyMatch(config -> !isBlank(config.recipientEmail()) || !isBlank(config.customerNif()));
+        return anyHasKey ? Optional.empty() : Optional.of(candidates.getFirst());
     }
 
     public Optional<InvoiceType> getConfigurationByEmail(final String email) {
@@ -244,7 +252,7 @@ public final class SheetsService {
             }
 
             final ValueRange result = sheetsService.spreadsheets().values()
-                .get(spreadsheetId, buildRange(sheetsConfig.configSheet().replace("\"", ""), "A:F"))
+                .get(spreadsheetId, buildRange(sheetsConfig.configSheet().replace("\"", ""), "A:G"))
                 .execute();
 
             final List<List<Object>> values = result.getValues();
@@ -262,7 +270,8 @@ public final class SheetsService {
                         row.get(2).toString(),
                         row.get(3).toString(),
                         row.get(4).toString(),
-                        row.size() > 5 ? row.get(5).toString() : ""
+                        row.size() > 5 ? row.get(5).toString() : "",
+                        row.size() > 6 ? row.get(6).toString() : ""
                     ));
                 }
             }
@@ -279,6 +288,10 @@ public final class SheetsService {
         if (configCacheByNif.estimatedSize() == 0 && configCacheByEmail.estimatedSize() == 0) {
             refreshConfigurations();
         }
+    }
+
+    private static boolean sameNif(final String configNif, final String customerNif) {
+        return !isBlank(configNif) && !isBlank(customerNif) && configNif.trim().equals(customerNif.trim());
     }
 
     private static boolean sameEmail(final String configEmail, final String recipientEmail) {

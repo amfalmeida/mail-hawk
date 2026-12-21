@@ -261,7 +261,7 @@ curl -H "X-API-Key: $APP_API_KEY" -H "Content-Type: application/json" \
   }"
 ```
 
-The invoice type still comes from the issuer NIF in the `config` tab, falling back to `APP_DEFAULT_INVOICE_TYPE`. If several `config` rows share the NIF, the one whose Recipient Email (column C) is the invoice's destination (TO) address is used. If none matches and none of the rows has a Recipient Email, the first row is used; otherwise the sender email lookup and then the default apply. The API has no destination address, so for a shared NIF it uses the first row only when none has a Recipient Email.
+The invoice type still comes from the issuer NIF in the `config` tab, falling back to `APP_DEFAULT_INVOICE_TYPE`. If several `config` rows share the NIF, a row is used when its Recipient Email (column C) is the invoice's destination (TO) address or its Customer NIF (column F) is the invoice's customer NIF. If none matches and none of the rows has a Recipient Email or Customer NIF, the first row is used; otherwise the sender email lookup and then the default apply. The API has no destination address, so for a shared NIF it matches on the customer NIF only.
 `raw` is the duplicate-check key, the same as for email invoices.
 
 The response has `invoiceId`, `issuerTin`, `total`, `invoiceType`, `status` and `message`.
@@ -517,7 +517,7 @@ Stores processed invoice data from email attachments.
 | B | To Email | Recipient email address |
 | C | From Email | Sender email address |
 | D | Entity | Entity name (from config) |
-| E | Local | Local from the config tab (column F), e.g. "Porto". Left blank when the config has no local |
+| E | Local | Local from the config tab (column G), e.g. "Porto". Left blank when the config has no local |
 | F | Invoice ID | Invoice number from QR code |
 | G | Issuer NIF | Issuer tax identification number |
 | H | Customer NIF | Customer tax identification number |
@@ -561,7 +561,8 @@ Maps email addresses/NIFs to entity information for invoice categorization.
 | C | Recipient Email | Destination (TO) address of the entity's invoices. Tells apart rows that share a NIF. Optional |
 | D | Name | Entity display name |
 | E | NIF | Tax identification number |
-| F | Local | Local the entity's invoices are booked under; written to column E of the invoices sheet. Optional |
+| F | Customer NIF | Customer (buyer) tax identification number. Tells apart rows that share a NIF. Optional |
+| G | Local | Local the entity's invoices are booked under; written to column E of the invoices sheet. Optional |
 
 #### 3. Recurrent Sheet (default: "recurrent")
 

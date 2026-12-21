@@ -39,7 +39,7 @@ The app runs three independent `@Scheduled` jobs, all with `concurrentExecution 
 2. **`InvoiceProcessor.syncConfigs`** (`app.config-sync-interval`) calls `SheetsService.refreshConfigurations`,
    which reloads the NIF/email → `InvoiceType` Caffeine caches from the Sheets `config` tab. Entries expire after
    `app.config-cache-hours` (default 1). Several configs can share a NIF; the NIF cache keeps them all and the invoice's
-   destination (TO) address is matched against each config's `recipientEmail` (column C) to pick one (`SheetsService.pickConfig`). Lookups read only from the caches. They reload from the sheet only when
+   destination (TO) address or the customer NIF is matched against each config's `recipientEmail` (column C) or `customerNif` (column F) to pick one (`SheetsService.pickConfig`). Lookups read only from the caches. They reload from the sheet only when
    both caches are empty, so an unknown NIF does not cause a Sheets call. Email keys are lowercased.
 3. **`RecurrentBillService`** (`app.recurrent-check-interval`) reads the `recurrent` tab and creates synthetic invoices.
    It uses the same rule as email invoices: Actual import and the processed mark happen only if the Sheets write didn't

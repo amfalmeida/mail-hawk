@@ -36,7 +36,7 @@ class InvoiceProcessorStoreTest {
     void setUp() {
         sheetsService = mock(SheetsService.class);
         actualBudgetService = mock(ActualBudgetService.class);
-        when(sheetsService.getConfigurationByNif(anyString(), any())).thenReturn(Optional.empty());
+        when(sheetsService.getConfigurationByNif(anyString(), any(), any())).thenReturn(Optional.empty());
         when(sheetsService.getConfigurationByEmail(anyString())).thenReturn(Optional.empty());
 
         final AppConfig appConfig = mock(AppConfig.class);
@@ -68,7 +68,7 @@ class InvoiceProcessorStoreTest {
     @Test
     @DisplayName("Uses the type configured for the issuer NIF")
     void resolvesTypeByNif() {
-        when(sheetsService.getConfigurationByNif(eq("123456789"), any()))
+        when(sheetsService.getConfigurationByNif(eq("123456789"), any(), any()))
             .thenReturn(Optional.of(new InvoiceType("water", "", "", "Water Co", "123456789")));
         when(sheetsService.addInvoice(any())).thenReturn(SheetsResult.appended("ok"));
 
@@ -91,7 +91,7 @@ class InvoiceProcessorStoreTest {
     @Test
     @DisplayName("Entity name replaces the resolved type's name but keeps its type")
     void entityNameOverridesName() {
-        when(sheetsService.getConfigurationByNif(eq("123456789"), any()))
+        when(sheetsService.getConfigurationByNif(eq("123456789"), any(), any()))
             .thenReturn(Optional.of(new InvoiceType("water", "", "", "Water Co", "123456789")));
         when(sheetsService.addInvoice(any())).thenReturn(SheetsResult.appended("ok"));
         final Invoice invoice = invoice();

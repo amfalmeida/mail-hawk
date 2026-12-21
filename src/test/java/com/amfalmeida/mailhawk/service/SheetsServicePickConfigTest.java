@@ -12,57 +12,67 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class SheetsServicePickConfigTest {
 
     private static final InvoiceType WATER =
-        new InvoiceType("water", "", "billing@water.pt", "Water Co", "123456789");
+        new InvoiceType("water", "", "billing@water.pt", "Water Co", "123456789", "", "");
     private static final InvoiceType WATER_SHOP =
-        new InvoiceType("shop", "", "loja@water.pt", "Water Shop", "123456789");
+        new InvoiceType("shop", "", "loja@water.pt", "Water Shop", "123456789", "", "");
 
     @Test
-    void singleConfigIsUsedWhateverTheRecipient() {
-        assertEquals(Optional.of(WATER), SheetsService.pickConfig(List.of(WATER), "other@mail.pt"));
-        assertEquals(Optional.of(WATER), SheetsService.pickConfig(List.of(WATER), ""));
+    void singleConfigIsUsedWhateverTheInvoiceAddresses() {
+        assertEquals(Optional.of(WATER), SheetsService.pickConfig(List.of(WATER), "other@mail.pt", "999"));
+        assertEquals(Optional.of(WATER), SheetsService.pickConfig(List.of(WATER), "", ""));
     }
 
     @Test
     void sharedNifUsesTheConfigWhoseRecipientEmailMatches() {
         final List<InvoiceType> candidates = List.of(WATER, WATER_SHOP);
 
-        assertEquals(Optional.of(WATER_SHOP), SheetsService.pickConfig(candidates, "loja@water.pt"));
-        assertEquals(Optional.of(WATER), SheetsService.pickConfig(candidates, "billing@water.pt"));
+        assertEquals(Optional.of(WATER_SHOP), SheetsService.pickConfig(candidates, "loja@water.pt", ""));
+        assertEquals(Optional.of(WATER), SheetsService.pickConfig(candidates, "billing@water.pt", ""));
     }
 
     @Test
     void recipientMatchIgnoresCaseAndSurroundingSpaces() {
         assertEquals(Optional.of(WATER_SHOP),
-            SheetsService.pickConfig(List.of(WATER, WATER_SHOP), "  LOJA@Water.PT "));
+            SheetsService.pickConfig(List.of(WATER, WATER_SHOP), "  LOJA@Water.PT ", ""));
     }
 
     @Test
-    void sharedNifWithNoMatchingRecipientChoosesNothing() {
+    void sharedNifUsesTheConfigWhoseCustomerNifMatches() {
+        final InvoiceType forCustomerA = new InvoiceType("water", "", "", "Water A", "123456789", "111111111", "");
+        final InvoiceType forCustomerB = new InvoiceType("water", "", "", "Water B", "123456789", "222222222", "");
+
+        assertEquals(Optional.of(forCustomerB),
+            SheetsService.pickConfig(List.of(forCustomerA, forCustomerB), "", "222222222"));
+    }
+
+    @Test
+    void sharedNifWithNoMatchingKeyChoosesNothing() {
         final List<InvoiceType> candidates = List.of(WATER, WATER_SHOP);
 
-        assertTrue(SheetsService.pickConfig(candidates, "other@mail.pt").isEmpty());
-        assertTrue(SheetsService.pickConfig(candidates, "").isEmpty());
-        assertTrue(SheetsService.pickConfig(candidates, null).isEmpty());
+        assertTrue(SheetsService.pickConfig(candidates, "other@mail.pt", "").isEmpty());
+        assertTrue(SheetsService.pickConfig(candidates, "", "").isEmpty());
+        assertTrue(SheetsService.pickConfig(candidates, null, null).isEmpty());
     }
 
     @Test
-    void sharedNifWithoutRecipientEmailsUsesTheFirstConfig() {
+    void sharedNifWithoutKeysUsesTheFirstConfig() {
         final InvoiceType first = new InvoiceType("water", "", "", "Water Co", "123456789");
         final InvoiceType second = new InvoiceType("shop", "", "", "Water Shop", "123456789");
 
-        assertEquals(Optional.of(first), SheetsService.pickConfig(List.of(first, second), "loja@water.pt"));
-        assertEquals(Optional.of(first), SheetsService.pickConfig(List.of(first, second), ""));
+        assertEquals(Optional.of(first),
+            SheetsService.pickConfig(List.of(first, second), "loja@water.pt", "999"));
+        assertEquals(Optional.of(first), SheetsService.pickConfig(List.of(first, second), "", ""));
     }
 
     @Test
-    void sharedNifWithSomeRecipientEmailsAndNoMatchChoosesNothing() {
-        final InvoiceType withoutRecipient = new InvoiceType("other", "", "", "Other", "123456789");
+    void sharedNifWithSomeKeysAndNoMatchChoosesNothing() {
+        final InvoiceType withoutKeys = new InvoiceType("other", "", "", "Other", "123456789");
 
-        assertTrue(SheetsService.pickConfig(List.of(WATER, withoutRecipient), "loja@water.pt").isEmpty());
+        assertTrue(SheetsService.pickConfig(List.of(WATER, withoutKeys), "loja@water.pt", "").isEmpty());
     }
 
     @Test
     void noCandidatesChoosesNothing() {
-        assertTrue(SheetsService.pickConfig(List.of(), "billing@water.pt").isEmpty());
+        assertTrue(SheetsService.pickConfig(List.of(), "billing@water.pt", "").isEmpty());
     }
 }
