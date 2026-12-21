@@ -91,6 +91,8 @@ Persistence layers:
 The app ships as a Home Assistant add-on:
 - `config.yaml` is the add-on manifest. Its `version` drives the Docker image tag and release in
   `.github/workflows/build.yaml` (triggered by `v*` tags).
+- Every version bump adds a `## [x.y.z] - YYYY-MM-DD` section to `CHANGELOG.md` (Keep a Changelog format), in the same
+  change as the bump. `ci.yaml` fails when the `config.yaml` version has no entry.
 - `run.sh` maps HA `/data/options.json` keys (e.g. `mail_imap_host`) to the env vars Quarkus reads (e.g. `MAIL_HOST`).
 - When you add a config option, update `application.properties`, the matching `*Config` interface (with `@WithDefault`),
   `run.sh`, `config.yaml` (`options` + `schema`) and the README tables.

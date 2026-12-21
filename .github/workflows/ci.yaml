@@ -15,6 +15,14 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
+      - name: Check CHANGELOG has the add-on version
+        run: |
+          version=$(sed -n 's/^version: "\(.*\)"$/\1/p' config.yaml)
+          if ! grep -q "^## \[$version\] - " CHANGELOG.md; then
+            echo "::error::CHANGELOG.md has no entry for version $version (add a '## [$version] - YYYY-MM-DD' section)"
+            exit 1
+          fi
+
       - name: Set up JDK 21
         uses: actions/setup-java@v6
         with:
